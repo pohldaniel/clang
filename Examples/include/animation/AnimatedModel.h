@@ -3,13 +3,33 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <memory>
 
 #include "../Model.h"
 #include "../Mesh.h"
 
 #include "../Material.h"
+#include "../BoundingBox.h"
 #include "BoneDescription.h"
 #include "AnimationState.h"
+#include "Bone.h"
+
+struct Animatable {
+
+	friend class AnimationController;
+
+	Animatable();
+	virtual ~Animatable() = default;
+
+	virtual AnimationState* addAnimationState(const Animation& animation) = 0;
+	virtual AnimationState* addAnimationStateFront(const Animation& animation) = 0;
+	virtual AnimationState* findAnimationState(const std::string& name) const = 0;
+	virtual void removeAnimationState(const AnimationState* state) = 0;
+	void setHasAnimationController(bool hasAnimationController);
+
+protected:
+	bool m_hasAnimationController;
+};
 
 struct WeightData {
 	unsigned int vertexId;
@@ -24,9 +44,8 @@ struct WeightData {
 };
 
 struct aiNode;
-class Bone;
 class AnimatedMesh;
-class AnimatedModel : public Model {
+class AnimatedModel : public Model, public Animatable {
 
 	friend class AnimatedMesh;
 	friend class AnimationController;
@@ -42,6 +61,7 @@ public:
 	void cleanup();
 
 	void loadModel(const std::vector<std::string>& fileNames, short addVirtualRoots = 0);
+	void loadModelUmd2(const std::string& path, short addVirtualRoots = 0);
 	void loadModelAssimp(const std::string& path, short addVirtualRoots = 0, bool reverseBoneList = false);
 	
 	void rotate(float pitch, float yaw, float roll);
@@ -52,19 +72,18 @@ public:
 	void setScale(float sx, float sy, float sz);
 	void setOrientation(float pitch, float yaw, float roll);
 	void setOrientation(glm::quat orientation);
-	void setHasAnimationController(bool hasAnimationController);
 
 	const glm::quat& getOrientation() const;
 
 	AnimationState* findAnimationState(const Animation& animation) const;
-	AnimationState* findAnimationState(const std::string& name) const;
-	AnimationState* addAnimationState(const Animation& animation);
-	AnimationState* addAnimationStateFront(const Animation& animation);
+	AnimationState* findAnimationState(const std::string& name) const override;
+	AnimationState* addAnimationState(const Animation& animation) override;
+	AnimationState* addAnimationStateFront(const Animation& animation) override;
 
 	AnimationState* getAnimationState(size_t index) const;
 	void removeAnimationState(const Animation& animation);
 	void removeAnimationState(const std::string& name);
-	void removeAnimationState(const AnimationState* state);
+	void removeAnimationState(const AnimationState* state) override;
 	void removeAllAnimationStates();
 
 	unsigned int getStride() const override;
@@ -73,6 +92,7 @@ public:
 	const glm::mat4& getWorldTransformation() const;
 	Mesh* mesh(unsigned short index = 0u) const;
 	std::vector<std::shared_ptr<AnimationState>>& animationStates();
+	const BoundingBox& getBoundingBox() const;
 
 private:
 
@@ -86,8 +106,9 @@ private:
 	bool m_hasTextureCoords, m_hasNormals, m_hasTangents, m_hasMaterial;
 	bool m_isStacked;
 
-	bool m_animationOrderDirty, m_hasAnimationController;
+	bool m_animationOrderDirty;
 	std::vector<std::shared_ptr<AnimationState>> m_animationStates;
+	BoundingBox m_boundingBox;
 
 	static bool CompareAnimationStates(const std::shared_ptr<AnimationState>& lhs, const std::shared_ptr<AnimationState>& rhs);
 };

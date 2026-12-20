@@ -23,8 +23,8 @@ SkinnedMesh::SkinnedMesh(StateMachine& machine) : State(machine, States::SKINNED
 	m_camera.setRotationSpeed(0.1f);
 	m_camera.setMovingSpeed(50.0f);
 
-	m_attack.loadAnimation("res/models/whale/attack.anic");
-	m_swim.loadAnimation("res/models/whale/swim.anic");
+	m_attack.loadAnimation("res/models/whale/attack.anic", "ATTACK", "attack");
+	m_swim.loadAnimation("res/models/whale/swim.anic", "swim", "swim");
 
 	m_whale.loadModel({"res/models/whale/whale.mdlc"}, 1u);
 	m_whale.scale(10.0f, 10.0f, 10.0f);

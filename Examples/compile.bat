@@ -1,5 +1,5 @@
 clang++^
- -I "./" -I "./include/" -I "./include/animation/" -I "./include/scene/" -I "./include/entities/" -I "./include/ui/" -I "./include/thread/" -I "../" -I "../include/" -I "../include/bullet" -I "../libglfw3/include/" -I "../libimgui/include/" -I "../librtaudio/include/" -I "../SDKs/wgpu-dawn/include/" -I "../SDKs/ffmpeg/include/" -I "../SDKs/RtAudio/include/" -I "../SDKs/OpenAl/include/" -I "../SDKs/Bullet/include/" -I "../SDKs/freetype/include/" -I "../SDKs/SDL3/include/"^
+ -I "./" -I "./include/" -I "./include/animation/" -I "./include/scene/" -I "./include/entities/" -I "./include/ui/" -I "./include/thread/" -I "./include/octree/" -I "../" -I "../include/" -I "../include/bullet" -I "../libglfw3/include/" -I "../libimgui/include/" -I "../librtaudio/include/" -I "../SDKs/wgpu-dawn/include/" -I "../SDKs/ffmpeg/include/" -I "../SDKs/RtAudio/include/" -I "../SDKs/OpenAl/include/" -I "../SDKs/Bullet/include/" -I "../SDKs/freetype/include/" -I "../SDKs/SDL3/include/"^
  -L "../lib/" -L "../SDKs/wgpu-dawn/lib/x64/" -L "../SDKs/ffmpeg/lib/" -L "../SDKs/OpenAl/lib/x64/" -L "../SDKs/Bullet/lib/x64/" -L "../SDKs/freetype/lib/x64/" -L "../SDKs/SDL3/lib/x64/"^
  -luser32 -lgdi32 -lshell32 -ldxguid -lonecore -lmsvcrt -llibcmt -lstrmiids -lmfuuid -lavrt^
  -llibglfw3 -llibimgui -llibrtaudio -llibassimp -lwgpu -llibfreeimage -llibzlib -llibavutil -llibavcodec -llibswresample -llibavformat -llibswscale -llibopenal -lliblinearmath -llibbulletcollision -llibbulletdynamics -llibfreetype -lSDL3^
@@ -7,6 +7,10 @@ clang++^
  src/scene/BaseNode.cpp^
  src/scene/SceneNode.cpp^
  src/scene/CollisionNode.cpp^
+ src/scene/OctreeNode.cpp^
+ src/scene/ShapeNode.cpp^
+ src/scene/BoneNode.cpp^
+ src/scene/AnimationNode.cpp^
  src/animation/BoneDescription.cpp^
  src/animation/Bone.cpp^
  src/animation/Animation.cpp^
@@ -22,6 +26,9 @@ clang++^
  src/ui/Canvas.cpp^
  src/thread/Thread.cpp^
  src/thread/LoadingManager.cpp^
+ src/thread/WorkQueue.cpp^
+ src/octree/Batch.cpp^
+ src/octree/Octree.cpp^
  src/Object.cpp^
  src/BinaryIO.cpp^
  src/Fade.cpp^
@@ -30,6 +37,8 @@ clang++^
  src/GamePad.cpp^
  src/Material.cpp^
  src/Transform.cpp^
+ src/BoundingBox.cpp^
+ src/Frustum.cpp^
  src/Mesh.cpp^
  src/Model.cpp^
  src/ObjModel.cpp^
@@ -42,6 +51,7 @@ clang++^
  src/entities/CollisionEntity.cpp^
  src/entities/Enemy.cpp^
  src/entities/Player.cpp^
+ src/entities/AnimatedEntity.cpp^
  src/main.cpp^
  States/StateMachine.cpp^
  States/Wireframe.cpp^
@@ -73,6 +83,8 @@ clang++^
  States/PristineGrid.cpp^
  States/WireframeOverlay.cpp^
  States/VolumetricTexture.cpp^
+ States/ShapeCulling.cpp^
+ States/AnimationCulling.cpp^
  ../Shape/Capsule.cpp^
  ../Shape/Cube.cpp^
  ../Shape/Cylinder.cpp^
@@ -91,6 +103,8 @@ clang++^
  ../WebGPU/WgpBatchRenderer.cpp^
  ../WebGPU/WgpFontRenderer.cpp^
  ../WebGPU/WgpRenderer.cpp^
+ ../WebGPU/WgpDebugRenderer.cpp^
+ ../WebGPU/WgpOcclusionCulling.cpp^
  ../Nuklear/NkContext.cpp^
  ../Nuklear/NkStyle.cpp^
  ../Nuklear/NkCalculator.cpp^

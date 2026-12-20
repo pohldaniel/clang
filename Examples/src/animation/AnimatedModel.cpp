@@ -12,18 +12,25 @@
 #include "Bone.h"
 #include "AnimatedModel.h"
 
+Animatable::Animatable(): m_hasAnimationController(false){
+
+}
+
+void Animatable::setHasAnimationController(bool hasAnimationController) {
+	m_hasAnimationController = hasAnimationController;
+}
+
 bool AnimatedModel::CompareAnimationStates(const std::shared_ptr<AnimationState>& lhs, const std::shared_ptr<AnimationState>& rhs) {
 	return lhs->getBlendLayer() < rhs->getBlendLayer();
 }
 
-AnimatedModel::AnimatedModel() {
+AnimatedModel::AnimatedModel() : Animatable() {
 	m_hasTextureCoords = false;
 	m_hasNormals = false;
 	m_hasTangents = false;
 	m_hasMaterial = false;
 	m_isStacked = false;
 	m_animationOrderDirty = true;
-	m_hasAnimationController = false;
 
 	m_numberOfTriangles = 0u;
 	m_numberOfMeshes = 0u;
@@ -68,10 +75,6 @@ void AnimatedModel::applyBindPose(bool onTransformChanged) {
 	for (std::vector<Mesh*>::iterator mesh = m_meshes.begin(); mesh != m_meshes.end(); mesh++) {
 		static_cast<AnimatedMesh*>(*mesh)->applyBindPose(onTransformChanged);
 	}
-}
-
-void AnimatedModel::setHasAnimationController(bool hasAnimationController) {
-	m_hasAnimationController = hasAnimationController;
 }
 
 const glm::quat& AnimatedModel::getOrientation() const {
@@ -122,6 +125,42 @@ void AnimatedModel::loadModel(const std::vector<std::string>& filePaths, short a
 		mesh = static_cast<AnimatedMesh*>(m_meshes.back());
 		mdlcIO.mdlcMeshToBuffer(filePaths[index].c_str(), mesh->vertexBuffer(), mesh->indexBuffer(), mesh->stride(), mesh->weights(), mesh->joints());
 	}
+}
+
+void AnimatedModel::loadModelUmd2(const std::string& path, short addVirtualRoots) {
+	Utils::Umd2IO umd2Converter;
+	m_meshes.emplace_back(new AnimatedMesh(this));
+	AnimatedMesh* mesh = static_cast<AnimatedMesh*>(m_meshes.back());
+
+	umd2Converter.umd2ToBuffer(path.c_str(), { 1.0f, 1.0f, 1.0f }, mesh->vertexBuffer(), mesh->indexBuffer(), mesh->stride(), mesh->weights(), mesh->joints(), mesh->boneDescriptions(), m_boundingBox);
+	
+	if (addVirtualRoots) {
+
+		for (size_t i = 0u; i < mesh->m_boneDescriptions.size(); ++i) {
+			BoneDescription& boneDescription = mesh->m_boneDescriptions[i];
+			if (boneDescription.parentIndex != i) {
+				boneDescription.parentIndex = boneDescription.parentIndex + addVirtualRoots;
+			}
+			else {
+				boneDescription.parentIndex = (addVirtualRoots - 1);
+			}
+		}
+
+		for (unsigned short count = 0; count < addVirtualRoots; count++) {
+			mesh->m_boneDescriptions.insert(mesh->m_boneDescriptions.begin(), BoneDescription());
+			mesh->m_boneDescriptions[0].name = "Root_" + std::to_string((addVirtualRoots - 1) - count);
+			if (count + 1 != addVirtualRoots)
+				mesh->m_boneDescriptions[0].parentIndex = (addVirtualRoots - 1) - count - 1;
+		}
+
+		for (size_t i = 0u; i < mesh->joints().size(); ++i) {
+			mesh->joints()[i][0] = mesh->getWeights()[i][0] != 0.0f ? mesh->getJoints()[i][0] + addVirtualRoots : mesh->getJoints()[i][0];
+			mesh->joints()[i][1] = mesh->getWeights()[i][1] != 0.0f ? mesh->getJoints()[i][1] + addVirtualRoots : mesh->getJoints()[i][1];
+			mesh->joints()[i][2] = mesh->getWeights()[i][2] != 0.0f ? mesh->getJoints()[i][2] + addVirtualRoots : mesh->getJoints()[i][2];
+			mesh->joints()[i][3] = mesh->getWeights()[i][3] != 0.0f ? mesh->getJoints()[i][3] + addVirtualRoots : mesh->getJoints()[i][3];
+		}
+	}
+	mesh->createBones();
 }
 
 void AnimatedModel::loadModelAssimp(const std::string& path, short addVirtualRoots, bool reverseBoneList) {
@@ -400,7 +439,6 @@ AnimationState* AnimatedModel::findAnimationState(const std::string& name) const
 }
 
 AnimationState* AnimatedModel::addAnimationState(const Animation& animation) {
-	//for (Mesh* mesh : m_meshes) {
 	AnimatedMesh* msh = static_cast<AnimatedMesh*>(m_meshes.front());
 	if (!msh->m_numBones)
 		return nullptr;
@@ -411,12 +449,11 @@ AnimationState* AnimatedModel::addAnimationState(const Animation& animation) {
 		
 	m_animationStates.push_back(std::make_shared<AnimationState>(animation, msh->m_rootBone));
 	OnAnimationOrderChanged();
-	//}
+
 	return m_animationStates.back().get();
 }
 
 AnimationState* AnimatedModel::addAnimationStateFront(const Animation& animation) {
-	//for (Mesh* mesh : m_meshes) {
 	AnimatedMesh* msh = static_cast<AnimatedMesh*>(m_meshes.front());
 	if (!msh->m_numBones)
 		return nullptr;
@@ -427,7 +464,7 @@ AnimationState* AnimatedModel::addAnimationStateFront(const Animation& animation
 
 	m_animationStates.insert(m_animationStates.begin(), std::make_shared<AnimationState>(animation, msh->m_rootBone));
 	OnAnimationOrderChanged();
-	//}
+
 	return m_animationStates.front().get();
 }
 
@@ -497,6 +534,10 @@ Mesh* AnimatedModel::mesh(unsigned short index) const {
 
 std::vector<std::shared_ptr<AnimationState>>& AnimatedModel::animationStates() {
 	return m_animationStates;
+}
+
+const BoundingBox& AnimatedModel::getBoundingBox() const {
+	return m_boundingBox;
 }
 ///////////////////////////////////////////////////////////
 AnimatedMesh::AnimatedMesh(AnimatedModel* model) : m_model(model), m_skinMatrices(nullptr), m_rootBone(nullptr), m_bones(nullptr) {

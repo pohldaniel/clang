@@ -38,6 +38,7 @@
 #include <States/PristineGrid.h>
 #include <States/WireframeOverlay.h>
 #include <States/VolumetricTexture.h>
+#include <States/ShapeCulling.h>
 
 #include "Menu.h"
 #include "Mouse.h"

@@ -1,8 +1,9 @@
 #include "AnimatedModel.h"
 #include "AnimationController.h"
 
-AnimationController::AnimationController(AnimatedModel* animatedModel) : m_animatedModel(animatedModel) {
-	m_animatedModel->m_hasAnimationController = true;
+AnimationController::AnimationController(Animatable* animatable) : m_animatable(animatable) {
+	if(animatable)
+		m_animatable->m_hasAnimationController = true;
 }
 
 AnimationController::~AnimationController() {
@@ -108,7 +109,7 @@ bool AnimationController::play(const std::string& name, bool looped, float fadeI
 	findAnimation(animation.m_animationName, index, state);
 
 	if (!state) {
-		state = m_animatedModel->addAnimationState(animation);
+		state = m_animatable->addAnimationState(animation);
 
 		if (!state)
 			return false;
@@ -141,8 +142,8 @@ AnimationState* AnimationController::addAnimationStateFront(const Animation& ani
 	if (!getAnimationState(newControl.m_name))
 		m_animationControls.insert(m_animationControls.begin(), newControl);
 
-	if (m_animatedModel) {
-		AnimationState* state = m_animatedModel->addAnimationStateFront(animation);
+	if (m_animatable) {
+		AnimationState* state = m_animatable->addAnimationStateFront(animation);
 		state->setLooped(true);
 		if (invertWeight) {
 			state->setWeight(0.0f);			
@@ -154,8 +155,8 @@ AnimationState* AnimationController::addAnimationStateFront(const Animation& ani
 }
 
 AnimationState* AnimationController::getAnimationState(const std::string& name) const {
-	if (m_animatedModel)
-		return m_animatedModel->findAnimationState(name);
+	if (m_animatable)
+		return m_animatable->findAnimationState(name);
 
 	return nullptr;
 }
@@ -164,8 +165,8 @@ void AnimationController::removeAnimationState(AnimationState* state) {
 	if (!state)
 		return;
 
-	if (m_animatedModel) {
-		m_animatedModel->removeAnimationState(state);
+	if (m_animatable) {
+		m_animatable->removeAnimationState(state);
 		return;
 	}
 }
@@ -184,10 +185,15 @@ void AnimationController::findAnimation(const std::string& name, unsigned& index
 	}
 }
 
-AnimatedModel* AnimationController::getAnimatedModel() {
-	return m_animatedModel;
+void AnimationController::setAnimatable(Animatable* animatable) {
+	m_animatable = animatable;
+	if (m_animatable)
+		m_animatable->m_hasAnimationController = true;
 }
 
+Animatable* AnimationController::getAnimatable() {
+	return m_animatable;
+}
 ///////////////////////////////////////////////////////////////////////////////////////////////
 AnimationManager AnimationManager::Instance;
 
@@ -207,4 +213,8 @@ void AnimationManager::removeAnimation(const std::string& name) {
 
 AnimationManager& AnimationManager::Get() {
 	return Instance;
+}
+
+void AnimationManager::clear() {
+	m_animations.clear();
 }

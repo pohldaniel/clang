@@ -1,0 +1,361 @@
+#include <imgui.h>
+#include <imgui_impl_wgpu.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_internal.h>
+
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+#include <WebGPU/WgpContext.h>
+#include <WebGPU/WgpRenderer.h>
+#include <WebGPU/WgpDebugRenderer.h>
+
+#include <States/Menu.h>
+#include <thread/WorkQueue.h>
+#include "Application.h"
+#include "Mouse.h"
+#include "Keyboard.h"
+#include "AnimationCulling.h"
+
+AnimationCulling::AnimationCulling(StateMachine& machine) : State(machine, States::ANIMATION_CULLING) {
+
+    float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
+	m_camera.perspective(glm::radians(45.0f), aspect, 0.1f, 1000.0f);
+	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
+
+	m_view = glm::lookAt(glm::vec3(0.0f, 80.0f, 0.0f), glm::vec3(0.0f, 80.0f - 1.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+	m_view = glm::rotate(m_view, glm::radians(180.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+
+	m_camera.lookAt(glm::vec3(0.0f, 10.0f, 25.0f), glm::vec3(0.0f, 2.0f, 0.0f) + glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+	m_camera.setMovingSpeed(5.0f);
+	m_camera.setRotationSpeed(0.1f);
+
+	m_trackball.reshape(Application::Width, Application::Height);
+
+	AnimationManager::Get().getAnimation("idle").loadAnimation("res/models/BetaLowpoly/Beta_Idle.ani", "idle", false);
+	AnimationManager::Get().getAnimation("run").loadAnimation("res/models/BetaLowpoly/Beta_Run.ani", "run", false);
+	m_model.loadModelUmd2("res/models/BetaLowpoly/Beta.mdl");
+	m_model.rotate(0.0f, 180.0f, 0.0f);
+	m_wgpModel.create(m_model);
+
+	m_uniformBuffer.createBuffer(sizeof(Uniforms), WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform);
+    m_uniforms.projection = m_camera.getOrthographicMatrix();
+    m_uniforms.view = m_camera.getViewMatrix();
+    m_uniforms.env = m_camera.getRotationMatrix();
+    m_uniforms.model = glm::mat4(1.0f);
+    m_uniforms.normal = Camera::GetNormalMatrix(m_camera.getViewMatrix() * m_uniforms.model);
+    m_uniforms.color = { 1.0f, 0.0f, 0.0f, 1.0f };
+    m_uniforms.camPosition = m_camera.getPosition();
+    m_uniforms.lightVP = glm::mat4(1.0f);
+	m_uniforms.shadow = Camera::BIAS *  m_uniforms.lightVP;
+	m_uniforms.lightPosition = glm::vec3(50.0f, 100.0f, -100.0f);
+    wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0, &m_uniforms, sizeof(Uniforms));
+
+	wgpContext.setClearColor({ 0.494f, 0.686f, 0.796f, 1.0f });
+	wgpContext.OnDraw = std::bind(&AnimationCulling::OnDraw, this, std::placeholders::_1, std::placeholders::_2);
+	wgpContext.OnPostDraw = std::bind(&AnimationCulling::OnPostDraw, this);
+
+	WorkQueue::Init(8);
+	m_octree = new Octree(m_camera, m_frustum, m_dt);
+
+	AnimatedEntity::InitSkinBuffer(wgpContext.device);
+
+	m_scene = new SceneNode();
+	m_scene->setOnChildAdded([this](Node* newNode) {
+		if (auto* entity = dynamic_cast<AnimatedEntity*>(newNode)) {
+			m_entities.push_back(entity);
+		}
+	});
+
+	m_scene->setOnChildRemoved([this](Node* removedNode) {
+		auto it = std::find(m_entities.begin(), m_entities.end(), removedNode);
+		if (it != m_entities.end()) {
+			std::iter_swap(it, m_entities.end() - 1);
+			m_entities.pop_back();
+		}		
+	});
+
+	AnimatedEntity* entity;
+
+	for (int x = -5; x < 5; x++) {
+		for (int z = -5; z < 5; z++) {			
+			entity = m_scene->addChild<AnimatedEntity>(m_model);
+			entity->setSortKey(0);
+			entity->setPosition(2.0f * x, 0.0f, 2.0f * z);
+			entity->OnOctreeSet(m_octree);
+		}
+	}
+
+	wgpContext.addSahderModule("ANIMATION", "res/shader/animation_new.wgsl");
+	wgpContext.createRenderPipeline("ANIMATION", "RP_ANIMATION", VL_PTNWJ, 
+		{ wgpContext.createBindGroupLayout()
+			.addUniformBuffer(0u, WGPUShaderStage_Vertex, sizeof(Uniforms))
+			.addStorageBuffer(1u, WGPUShaderStage_Vertex, sizeof(glm::mat4), true)
+			.build()
+		}, 1u);
+
+	m_bindGroup = wgpContext.createRenderBindGroup("RP_ANIMATION")
+		.bindBuffer(0u, m_uniformBuffer.getBuffer(), sizeof(Uniforms))
+		.bindBuffer(1u, AnimatedEntity::GetSkinBuffer().getBuffer(), wgpuBufferGetSize(AnimatedEntity::GetSkinBuffer().getBuffer()))
+		.build();
+
+	WgpDebugRenderer::Get().init();
+}
+
+AnimationCulling::~AnimationCulling() {
+	m_uniformBuffer.markForDelete();
+
+	delete m_scene;
+	delete m_octree;
+
+	WgpDebugRenderer::Get().shutDown();
+	WorkQueue::Shutdown();
+}
+
+void AnimationCulling::fixedUpdate() {
+
+}
+
+void AnimationCulling::update() {
+	Mouse &mouse = Mouse::instance();
+	Keyboard& keyboard = Keyboard::instance();
+	glm::vec3 direction = glm::vec3();
+	float dx = 0.0f;
+	float dy = 0.0f;
+	bool move = false;
+	bool playerMove = false;
+
+	if (keyboard.keyDown(GLFW_KEY_W)) {
+		direction += glm::vec3(0.0f, 0.0f, 1.0f);
+		move |= true;
+	}
+
+	if (keyboard.keyDown(GLFW_KEY_S)) {
+		direction += glm::vec3(0.0f, 0.0f, -1.0f);
+		move |= true;
+	}
+
+	if (keyboard.keyDown(GLFW_KEY_A)) {
+		direction += glm::vec3(-1.0f, 0.0f, 0.0f);
+		move |= true;
+	}
+
+	if (keyboard.keyDown(GLFW_KEY_D)) {
+		direction += glm::vec3(1.0f, 0.0f, 0.0f);
+		move |= true;
+	}
+
+	if (keyboard.keyDown(GLFW_KEY_Q)) {
+		direction += glm::vec3(0.0f, -1.0f, 0.0f);
+		move |= true;
+	}
+
+	if (keyboard.keyDown(GLFW_KEY_E)) {
+		direction += glm::vec3(0.0f, 1.0f, 0.0f);
+		move |= true;
+	}
+
+	if (keyboard.keyDown(GLFW_KEY_UP)) {
+		for (AnimatedEntity* entity : m_entities) {
+			entity->getAnimationController()->fadeAndPlay("run", 0.25f);
+		}
+		playerMove |= true;
+	}
+
+	if (mouse.buttonDown(GLFW_MOUSE_BUTTON_RIGHT)) {	
+		dx = mouse.xDelta();
+		dy = mouse.yDelta();
+	}
+	
+    if (move || dx != 0.0f || dy != 0.0f) {
+		if (dx || dy) {		
+			m_camera.rotate(dx, dy);
+		}
+
+		if (move) {
+			m_camera.move(direction * m_dt);
+		}
+	}
+	m_trackball.idle();
+
+	m_uniforms.projection = m_overview ? m_camera.getOrthographicMatrix() : m_camera.getPerspectiveMatrix();
+	m_uniforms.view = m_overview ? m_view : m_camera.getViewMatrix();
+    m_uniforms.env = m_camera.getRotationMatrix();
+    m_uniforms.model = m_trackball.getTransform();
+    m_uniforms.normal = Camera::GetNormalMatrix(m_camera.getViewMatrix() * m_uniforms.model);
+    m_uniforms.color = { 1.0f, 0.0f, 0.0f, 1.0f };
+    m_uniforms.camPosition = m_camera.getPosition();
+    m_uniforms.lightVP = glm::mat4(1.0f);
+	m_uniforms.shadow = Camera::BIAS *  m_uniforms.lightVP;
+	m_uniforms.lightPosition = glm::vec3(50.0f, 100.0f, -100.0f);
+	wgpuQueueWriteBuffer(wgpContext.queue, m_uniformBuffer.getBuffer(), 0u, &m_uniforms, sizeof(Uniforms));
+
+	if (!playerMove) {
+		for (AnimatedEntity* entity : m_entities) {
+			entity->getAnimationController()->fadeAndPlay("idle", 0.2f, 0.25f);
+		}
+	}
+
+	for (Entity* entity : m_entities) {
+		entity->update(m_dt);
+	}
+
+	m_frustum.updateVertices(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
+	m_frustum.updatePlane(m_camera.getPerspectiveMatrix(), m_camera.getViewMatrix());
+	m_frustum.m_frustumSATData.calculate(m_frustum);
+
+	m_octree->updateOctree();
+}
+
+void AnimationCulling::render() {
+	wgpDraw();
+}
+
+void AnimationCulling::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPassDescriptor& renderPassDescriptor) {	
+	{
+		const auto& batches = m_octree->getOpaqueBatches().m_batches;
+		uint32_t visibleCharacters = AnimatedEntity::UploadVisibleSkinMatrices(wgpContext.queue, batches);
+		WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &renderPassDescriptor);
+
+		if (visibleCharacters > 0) {
+			wgpuRenderPassEncoderSetPipeline(renderPassEncoder, wgpContext.renderPipelines.at("RP_ANIMATION"));
+			wgpuRenderPassEncoderSetBindGroup(renderPassEncoder, 0u, m_bindGroup, 0u, nullptr);
+			m_wgpModel.drawRaw(renderPassEncoder, visibleCharacters, 0u);
+		}
+
+		wgpuRenderPassEncoderEnd(renderPassEncoder);
+		wgpuRenderPassEncoderRelease(renderPassEncoder);
+	}
+
+	if (m_debugTree) {
+		m_octree->OnDebug(OCTREE_DEBUG_NODES | OCTREE_DEBUG_OCTANTS);		
+	}
+
+	if (m_overview) 
+		m_frustum.OnRender({ 1.0f, 1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 0.25f });
+
+
+	glm::mat4 viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
+	const float* src = glm::value_ptr(viewProjection);
+	std::copy(src, src + 16, WgpDebugRenderer::Get().getViewProjection());
+
+	WgpDebugRenderer::Get().OnDraw(commandEncoder, renderPassDescriptor);
+
+	if (m_drawUi)
+	{
+		WGPURenderPassColorAttachment renderPassColorAttachment = renderPassDescriptor.colorAttachments[0];
+		renderPassColorAttachment.loadOp = WGPULoadOp::WGPULoadOp_Load;
+
+		WGPURenderPassDescriptor rndrPssDscrptor = renderPassDescriptor;
+		rndrPssDscrptor.colorAttachments = &renderPassColorAttachment;
+
+		WGPURenderPassEncoder renderPassEncoder = wgpuCommandEncoderBeginRenderPass(commandEncoder, &rndrPssDscrptor);
+		wgpuRenderPassEncoderSetViewport(renderPassEncoder, 0.0f, 0.0f, static_cast<float>(Application::Width), static_cast<float>(Application::Height), 0.0f, 1.0f);
+		renderUi(renderPassEncoder);
+		wgpuRenderPassEncoderEnd(renderPassEncoder);
+		wgpuRenderPassEncoderRelease(renderPassEncoder);
+	}
+}
+
+void AnimationCulling::OnPostDraw() {
+	//m_octree->OnPostDraw();
+}
+
+void AnimationCulling::OnMouseMotion(const Event::MouseMoveEvent& event) {
+	m_trackball.motion(event.x, event.y);
+}
+
+void AnimationCulling::OnMouseButtonDown(const Event::MouseButtonEvent& event) {	
+	if (event.button == Event::MouseButtonEvent::BUTTON_LEFT) {
+		m_trackball.mouse(TrackBall::Button::ELeftButton, TrackBall::Modifier::ENoModifier, true, event.x, event.y);
+		Mouse::instance().attach(Application::Window, false, true);
+	}
+
+	if (event.button == Event::MouseButtonEvent::BUTTON_RIGHT)
+		Mouse::instance().attach(Application::Window, true, true, true);
+}
+
+void AnimationCulling::OnMouseButtonUp(const Event::MouseButtonEvent& event) {
+	if (event.button == Event::MouseButtonEvent::BUTTON_LEFT) {
+		m_trackball.mouse(TrackBall::Button::ELeftButton, TrackBall::Modifier::ENoModifier, false, event.x, event.y);
+		Mouse::instance().attach(Application::Window, false, true);
+	} 
+
+	if (event.button == Event::MouseButtonEvent::BUTTON_RIGHT)
+		Mouse::instance().attach(Application::Window, false, false, true);
+}
+
+void AnimationCulling::OnScroll(const Event::MouseWheelEvent& event) {
+	
+}
+
+void AnimationCulling::OnKeyDown(const Event::KeyboardEvent& event) {
+    if (event.keyCode == GLFW_KEY_LEFT_ALT) {	
+	    m_drawUi = !m_drawUi;
+    }
+
+	if (event.keyCode == GLFW_KEY_ESCAPE) {
+		wgpCleanState();
+		m_isRunning = false;
+		m_machine.addStateAtBottom(new Menu(m_machine));
+	}
+}
+
+void AnimationCulling::OnKeyUp(const Event::KeyboardEvent& event) {
+
+}
+
+void AnimationCulling::resize(int deltaW, int deltaH) {
+	float aspect = static_cast<float>(Application::Width) / static_cast<float>(Application::Height);
+	m_camera.perspective(glm::radians(45.0f), aspect, 0.1f, 1000.0f);
+	m_camera.orthographic(-80.0f * aspect, 80.0f * aspect, -80.0f, 80.0f, -1000.0f, 1000.0f);
+	m_octree->resizeOcclusion(Application::Width, Application::Height);
+}
+
+void AnimationCulling::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
+	ImGui_ImplWGPU_NewFrame();
+	ImGui_ImplGlfw_NewFrame();
+	ImGui::NewFrame();
+
+	ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
+		ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+		ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus |
+		ImGuiWindowFlags_NoBackground;
+
+	ImGuiViewport* viewport = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(viewport->Pos);
+	ImGui::SetNextWindowSize(viewport->Size);
+	ImGui::SetNextWindowViewport(viewport->ID);
+
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+	ImGui::Begin("InvisibleWindow", nullptr, windowFlags);
+	ImGui::PopStyleVar(3);
+
+	ImGuiID dockSpaceId = ImGui::GetID("MainDockSpace");
+	ImGui::DockSpace(dockSpaceId, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
+	ImGui::End();
+
+	if (m_initUi) {
+		m_initUi = false;
+		ImGuiID dock_id_left = ImGui::DockBuilderSplitNode(dockSpaceId, ImGuiDir_Left, 0.2f, nullptr, &dockSpaceId);
+		ImGuiID dock_id_right = ImGui::DockBuilderSplitNode(dockSpaceId, ImGuiDir_Right, 0.2f, nullptr, &dockSpaceId);
+		ImGuiID dock_id_down = ImGui::DockBuilderSplitNode(dockSpaceId, ImGuiDir_Down, 0.2f, nullptr, &dockSpaceId);
+		ImGuiID dock_id_up = ImGui::DockBuilderSplitNode(dockSpaceId, ImGuiDir_Up, 0.2f, nullptr, &dockSpaceId);
+		ImGui::DockBuilderDockWindow("Settings", dock_id_left);
+	}
+
+	ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+	const size_t drawnCount = m_octree->getOpaqueBatches().m_batches.size();
+	ImGui::Text("Gezeichnete Objekte: %zu", drawnCount);
+	ImGui::Checkbox("Overview", &m_overview);
+	ImGui::Checkbox("Debug Tree", &m_debugTree);
+	if (ImGui::Checkbox("Use Culling", &m_useCulling)) {
+		m_octree->setUseCulling(m_useCulling);
+	}
+	ImGui::End();
+
+	ImGui::Render();
+	ImGui_ImplWGPU_RenderDrawData(ImGui::GetDrawData(), renderPassEncoder);
+}

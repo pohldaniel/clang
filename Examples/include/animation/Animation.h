@@ -33,6 +33,7 @@ struct AnimationTrack {
 class Animation {
 
 	friend class AnimatedModel;
+	friend class AnimationNode;
 	friend class AnimationController;
 
 public:
@@ -41,7 +42,7 @@ public:
 	~Animation();
 
 	void loadAnimationAssimp(const std::string& filename, const std::string& sourceName, const std::string& destName, unsigned int startTick = 0u, unsigned int endTick = 0u);
-	void loadAnimation(const std::string& filename);
+	void loadAnimation(const std::string& filename, const std::string& destName, bool xyzw = true);
 
 	AnimationTrack* createTrack(const std::string& name);
 	AnimationTrack* findTrack(const std::string& name) const;

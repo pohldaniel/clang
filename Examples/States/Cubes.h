@@ -78,5 +78,5 @@ private:
 
 	WGPUBindGroup m_bindGroup;
 
-	std::vector<SceneNode*> m_children;
+	std::vector<CollisionNode*> m_children;
 };

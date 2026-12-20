@@ -1,8 +1,17 @@
-#include <iostream>
-
 #include <glm/gtx/euler_angles.hpp>
-
 #include "AnimationState.h"
+
+StateBone::StateBone() : m_animationEnabled(true) {
+
+}
+
+bool StateBone::animationEnabled() const {
+	return m_animationEnabled;
+}
+
+void StateBone::setAnimationEnabled(bool enable) {
+	m_animationEnabled = enable;
+}
 
 AnimationStateTrack::AnimationStateTrack() : m_track(nullptr), m_bone(nullptr), m_weight(1.0f), m_keyFrame(0u) {
 
@@ -12,7 +21,7 @@ AnimationStateTrack::~AnimationStateTrack() {
 
 }
 
-AnimationState::AnimationState(const Animation& animation, Bone* startBone) :
+AnimationState::AnimationState(const Animation& animation, StateBone* startBone) :
 	m_animation(animation),
 	m_startBone(startBone),
 	m_stateTime(0.0f),
@@ -20,15 +29,14 @@ AnimationState::AnimationState(const Animation& animation, Bone* startBone) :
 	m_looped(false),
 	m_blendWeight(1.0f),
 	m_animationBlendMode(AnimationBlendMode::ABM_LERP){
-
-	setStartBone(nullptr);
+	setStartBone(m_startBone);
 }
 
 AnimationState::~AnimationState() {
 
 }
 
-void AnimationState::setStartBone(Bone* startBone) {
+void AnimationState::setStartBone(StateBone* startBone) {
 
 	if (!startBone)
 		startBone = m_startBone;
@@ -49,7 +57,7 @@ void AnimationState::setStartBone(Bone* startBone) {
 		stateTrack.m_track = &it->second;
 
 		const std::string& name = it->second.m_name;
-		if (name == m_startBone->m_name) {
+		if (name == m_startBone->getName()) {
 			stateTrack.m_bone = m_startBone;
 		}else {
 			stateTrack.m_bone = m_startBone->findChild(name, true);
@@ -106,31 +114,6 @@ void AnimationState::setBlendLayer(unsigned char layer) {
 	}
 }
 
-float AnimationState::getBoneWeight(size_t index) const {
-	return index < m_stateTracks.size() ? m_stateTracks[index].m_weight : 0.0f;
-}
-
-float AnimationState::getBoneWeight(const std::string& name) const {
-	return getBoneWeight(findTrackIndex(name));
-}
-
-size_t AnimationState::findTrackIndex(Bone* bone) const {
-	for (unsigned i = 0; i < m_stateTracks.size(); ++i) {
-		if (m_stateTracks[i].m_bone == bone)
-			return i;
-	}
-	return UINT_MAX;
-}
-
-size_t AnimationState::findTrackIndex(const std::string& name) const {
-	for (size_t i = 0; i < m_stateTracks.size(); ++i) {
-		Bone* bone = m_stateTracks[i].m_bone;
-		if (bone && bone->m_name == name)
-			return i;
-	}
-	return UINT_MAX;
-}
-
 float AnimationState::getLength() const {
 	return m_animation.getLength();
 }
@@ -159,7 +142,7 @@ void AnimationState::applyToModel() {
 		
 		const AnimationTrack* track = stateTrack.m_track;
 		float finalWeight = m_blendWeight * stateTrack.m_weight;
-		Bone* bone = stateTrack.m_bone;
+		StateBone* bone = stateTrack.m_bone;
 
 		if (Equals(finalWeight, 0.0f) || !bone->animationEnabled())
 			continue;
@@ -178,9 +161,9 @@ void AnimationState::applyToModel() {
 			}
 		}
 
-		glm::vec3 newPosition = bone->m_position;
-		glm::quat newRotation = bone->m_orientation;
-		glm::vec3 newScale = bone->m_scale;
+		glm::vec3 newPosition = bone->getPosition();
+		glm::quat newRotation = bone->getOrientation();
+		glm::vec3 newScale = bone->getScale();
 
 		const AnimationKeyFrame& keyFrame = track->m_keyFrames[stateTrack.m_keyFrame];
 		const AnimationKeyFrame& nextKeyFrame = track->m_keyFrames[nextFrame];
@@ -201,11 +184,11 @@ void AnimationState::applyToModel() {
 		
 		if (finalWeight <= 1.0f) {
 			if (track->m_channelMask & CHANNEL_POSITION)
-				newPosition = glm::lerp(bone->m_position, newPosition, finalWeight);
+				newPosition = glm::lerp(bone->getPosition(), newPosition, finalWeight);
 			if (track->m_channelMask & CHANNEL_ROTATION)
-				newRotation = glm::slerp(bone->m_orientation, newRotation, finalWeight);
+				newRotation = glm::slerp(bone->getOrientation(), newRotation, finalWeight);
 			if (track->m_channelMask & CHANNEL_SCALE)
-				newScale = glm::lerp(bone->m_scale, newScale, finalWeight);
+				newScale = glm::lerp(bone->getScale(), newScale, finalWeight);
 		}
 		
 		bone->setTransform(newPosition, newRotation, newScale);
@@ -222,10 +205,6 @@ const AnimationBlendMode AnimationState::getAnimationBlendMode() const {
 
 const Animation& AnimationState::getAnimation() const {
 	return m_animation;
-}
-
-Bone* AnimationState::getStartBone() const {
-	return m_startBone;
 }
 
 bool AnimationState::isEnabled() const {
