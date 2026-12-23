@@ -38,6 +38,7 @@
 #include <States/VolumetricTexture.h>
 #include <States/ShapeCulling.h>
 #include <States/AnimationCulling.h>
+#include <States/KinematicCharacter.h>
 
 #include "Mouse.h"
 #include "Keyboard.h"
@@ -176,8 +177,8 @@ void Application::initStates(){
   //Machine->addStateAtTop(new WireframeOverlay(*Machine));
   //Machine->addStateAtTop(new VolumetricTexture(*Machine));
   //Machine->addStateAtTop(new ShapeCulling(*Machine));
-  Machine->addStateAtTop(new AnimationCulling(*Machine));
-  
+  //Machine->addStateAtTop(new AnimationCulling(*Machine));
+  Machine->addStateAtTop(new KinematicCharacter(*Machine));
 }
 
 bool Application::isRunning(){

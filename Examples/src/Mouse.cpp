@@ -45,6 +45,12 @@ void Mouse::update(){
         m_currentStates[0] = (glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS);
         m_currentStates[1] = (glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS);
         m_currentStates[2] = (glfwGetMouseButton(m_window, GLFW_MOUSE_BUTTON_MIDDLE) == GLFW_PRESS);
+
+        if (!m_cursorVisible) {
+            setCursorToMiddle();
+            m_xPrevPos = m_centerX;
+            m_yPrevPos = m_centerY;
+        }
     }
 }
 

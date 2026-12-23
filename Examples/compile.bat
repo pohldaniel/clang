@@ -47,11 +47,19 @@ clang++^
  src/CharacterSet.cpp^
  src/Application.cpp^
  src/BulletStore.cpp^
+ src/KinematicCharacterController.cpp^
+ src/Spline.cpp^
+ src/SplinePath.cpp^
+ src/MovingPlatform.cpp^
+ src/SplinePlatform.cpp^
+ src/Lift.cpp^
  src/entities/Entity.cpp^
  src/entities/CollisionEntity.cpp^
  src/entities/Enemy.cpp^
  src/entities/Player.cpp^
  src/entities/AnimatedEntity.cpp^
+ src/entities/Character.cpp^
+ src/entities/CharacterSkinned.cpp^
  src/main.cpp^
  States/StateMachine.cpp^
  States/Wireframe.cpp^
@@ -85,6 +93,7 @@ clang++^
  States/VolumetricTexture.cpp^
  States/ShapeCulling.cpp^
  States/AnimationCulling.cpp^
+ States/KinematicCharacter.cpp^
  ../Shape/Capsule.cpp^
  ../Shape/Cube.cpp^
  ../Shape/Cylinder.cpp^

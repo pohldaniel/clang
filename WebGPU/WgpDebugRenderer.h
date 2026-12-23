@@ -50,6 +50,11 @@ public:
         addLine({from.x, from.y, from.z}, {to.x, to.y, to.z}, color);
     }
 
+    template <typename V, typename C, typename = IsVec3Like<V>, typename = IsVec4Like<C>>
+    void addLine(const V& from, const V& to, const C& color) {
+        addLine({from.x, from.y, from.z}, {to.x, to.y, to.z}, {color.x, color.y, color.z, color.w});
+    }
+
     template <typename V, typename = IsVec3Like<V>>
     void addTriangle(const V& a, const V& b, const V& c, const std::array<float, 4>& color) {
         addTriangle({a.x, a.y, a.z}, {b.x, b.y, b.z}, {c.x, c.y, c.z}, color);
