@@ -20,6 +20,8 @@ CharacterSkinned::CharacterSkinned(const AnimatedModel& ainamtedModel, const Sha
 	m_characterTriggerResultWeapon(m_damageTimer), 
 	m_weaponDmgState(WeaponDmg_OFF) {
 
+	m_damageTimer.offsetBegin(500u);
+	
 	m_weaponComboAnim.push_back("girl_slash_1");
 	m_weaponComboAnim.push_back("girl_slash_2");
 	m_weaponComboAnim.push_back("girl_slash_3");
@@ -58,21 +60,16 @@ CharacterSkinned::~CharacterSkinned() {
 void CharacterSkinned::fixedUpdate(float fdt) {
 	Keyboard &keyboard = Keyboard::instance();
 
-	// Update the in air timer. Reset if grounded
 	if (!m_onGround)
 		m_inAirTimer += fdt;
 	else
 		m_inAirTimer = 0.0f;
-	// When character has been in air less than 1/10 second, it's still interpreted as being on ground
+
 	bool softGrounded = m_inAirTimer < INAIR_THRESHOLD_TIME;
 
-	// Update movement & animation
 	const glm::quat& rot = getOrientation();
 	glm::vec3 moveDir = glm::vec3( 0.0f,  0.0f,  0.0f);
 	m_onGround = m_kinematicController->onGround();
-	// Velocity on the XZ plane
-	//const Vector3f velocity = m_kinematicController->GetLinearVelocity();
-	//Vector3f planeVelocity(velocity[0], 0.0f, velocity[2]);
 
 	if (keyboard.keyDown(GLFW_KEY_W))
 		moveDir += glm::vec3( 0.0f,  0.0f, -1.0f);
@@ -106,18 +103,15 @@ void CharacterSkinned::fixedUpdate(float fdt) {
 		return;
 	}
 
-	// Normalize move vector so that diagonal strafing is not faster
 	if (glm::dot(moveDir, moveDir) > 0.0f)
 		moveDir = glm::normalize(moveDir);
 
-	// rotate movedir
 	m_curMoveDir = rot * moveDir;
 
 	m_kinematicController->setWalkDirection(m_curMoveDir * (softGrounded ? MOVE_FORCE : INAIR_MOVE_FORCE));
 
 	if (softGrounded){
 		m_isJumping = false;
-		// Jump. Must release jump control between jumps
 		if (keyboard.keyDown(GLFW_KEY_SPACE)){
 			m_isJumping = true;
 			if (m_okToJump){
@@ -151,22 +145,16 @@ void CharacterSkinned::fixedUpdate(float fdt) {
 			if (result.distance > 0.7f) {
 				m_animationController->playExclusive("girl_jump_loop", 0, true, 0.2f);
 			}else if (result.body == NULL){
-			    // fall to death animation
+
 			}
 		}
 	}else {
-		// Play walk animation if moving on ground, otherwise fade it out
 		if (softGrounded && !glm::all(glm::epsilonEqual(moveDir, glm::vec3(0.0f), EPSILON))) {
 			m_animationController->playExclusive("girl_run", 0, true, 0.2f);
 		}else {
 			m_animationController->playExclusive("girl_idle", 0, true, 0.2f);
 		}
-
-		// Set walk animation speed proportional to velocity
-		 //float spd = Math::Clamp(planeVelocity.length() * 0.3f, 0.5f, 2.0f);
-		 //m_animationController->SetSpeed("girl_run", spd);
 	}
-
 }
 
 void CharacterSkinned::update(const float dt) {
@@ -182,7 +170,6 @@ void CharacterSkinned::update(const float dt) {
 void CharacterSkinned::processWeaponAction(bool equip, bool lMouseB) {
 	m_queInput.update();
 
-	// eval state
 	switch (m_weaponActionState) {
 
 	case Weapon_Unequipped:
@@ -224,7 +211,6 @@ void CharacterSkinned::processWeaponAction(bool equip, bool lMouseB) {
 
 		if (lMouseB || !m_queInput.empty()) {
 			if (m_onGround) {
-				// reset input queue
 				m_queInput.reset();
 
 				m_weaponActionAnim = m_weaponComboAnim[m_comboAnimsIdx];

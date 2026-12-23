@@ -39,7 +39,6 @@ public:
 
     void init();
     float(&getViewProjection())[16];
-    void toggleWireframe();
 
     void OnBoundingBox(const std::array<float, 3>& min, const std::array<float, 3>& max, const std::array<float, 4>& color);
     void addLine(const std::array<float, 3>& from, const std::array<float, 3>& to, const std::array<float, 4>& color);

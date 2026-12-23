@@ -52,15 +52,12 @@ void Character::update(const float dt) {
 void Character::fixedUpdate(float fdt) {
 	Keyboard &keyboard = Keyboard::instance();
 
-	// Update the in air timer. Reset if grounded
 	if (!m_onGround)
 		m_inAirTimer += fdt;
 	else
 		m_inAirTimer = 0.0f;
-	// When character has been in air less than 1/10 second, it's still interpreted as being on ground
 	bool softGrounded = m_inAirTimer < INAIR_THRESHOLD_TIME;
 
-	// Update movement & animation
 	const glm::quat& rot = getOrientation();
 	glm::vec3 moveDir = glm::vec3( 0.0f,  0.0f,  0.0f);
 	m_onGround = m_kinematicController->onGround();
@@ -74,18 +71,15 @@ void Character::fixedUpdate(float fdt) {
 	if (keyboard.keyDown(GLFW_KEY_D))
 		moveDir += glm::vec3( 1.0f,  0.0f,  0.0f);
 
-	// Normalize move vector so that diagonal strafing is not faster
 	if (glm::dot(moveDir, moveDir) > 0.0f)
 		moveDir = glm::normalize(moveDir);
 
-	// rotate movedir
 	m_curMoveDir = rot * moveDir;
 
 	m_kinematicController->setWalkDirection(m_curMoveDir * (softGrounded ? MOVE_FORCE : INAIR_MOVE_FORCE));
 
 	if (softGrounded){
 		m_isJumping = false;
-		// Jump. Must release jump control between jumps
 		if (keyboard.keyDown(GLFW_KEY_SPACE)){
 			m_isJumping = true;
 			if (m_okToJump){
@@ -116,18 +110,14 @@ void Character::fixedUpdate(float fdt) {
 			const glm::vec3& pos  = getPosition();
 			Physics::RaycastSingleSegmented(result, {pos[0], pos[1], pos[2]}, {0.0f, -1.0f,  0.0f}, maxDistance, segmentDistance, Physics::collisiontypes::RAY, Physics::collisiontypes::FLOOR);
 
-			//float slopeDot = result.normal_.DotProduct(Vector3(0.0f, 1.0f, 0.0f));
-
 			if (result.distance > 0.7f) {
 				m_animationController->playExclusive("beta_jump_loop", 0, true, 0.2f);
 			}
-			//else if (result.body_ == NULL)
-			//{
-			//    // fall to death animation
-			//}
+			else if (result.body == nullptr){
+			    // fall to death animation
+			}
 		}
 	}else{
-		// Play walk animation if moving on ground, otherwise fade it out
 		if (softGrounded && !glm::all(glm::epsilonEqual(moveDir, glm::vec3(0.0f), EPSILON))){
 			m_animationController->playExclusive("beta_run", 0, true, 0.2f);
 		}else{
