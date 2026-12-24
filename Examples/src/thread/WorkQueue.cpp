@@ -188,6 +188,8 @@ WorkQueue* WorkQueue::Get() {
 }
 
 void WorkQueue::Init(unsigned numThreads) {
+    if (Instance)
+        return;
     Instance = new WorkQueue(numThreads);
 }
 

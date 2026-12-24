@@ -199,8 +199,6 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 }
 
 KinematicCharacter::~KinematicCharacter() {
-	AnimatedEntity::DestroySkinBuffer();
-
 	wgpuBindGroupRelease(m_bindGroup);
 	m_bindGroup = nullptr;
 
@@ -241,11 +239,16 @@ KinematicCharacter::~KinematicCharacter() {
 	delete m_splinePlatform;
 	delete m_splinePath;
 	delete m_lift;
+}
 
-	Physics::DeleteAllCollisionObjects();
-	WgpDebugRenderer::Get().shutDown();
-	Physics::DebugDrawer.shutDown();
-	WorkQueue::Shutdown();
+void KinematicCharacter::OnCleanSate() {
+	if (m_cleanState) {		
+		WgpDebugRenderer::Get().shutDown();
+		Physics::DebugDrawer.shutDown();
+		WorkQueue::Shutdown();
+		AnimatedEntity::DestroySkinBuffer();
+		m_cleanState = false;
+	}
 }
 
 void KinematicCharacter::fixedUpdate() {
@@ -518,6 +521,7 @@ void KinematicCharacter::OnKeyDown(const Event::KeyboardEvent& event) {
 
 	if (event.keyCode == GLFW_KEY_ESCAPE) {
 		wgpCleanState();
+		m_cleanState = true;
 		m_isRunning = false;
 		m_machine.addStateAtBottom(new Menu(m_machine));
 	}

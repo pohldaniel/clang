@@ -168,7 +168,7 @@ void Application::initStates(){
   //Machine->addStateAtTop(new VideoDecode(*Machine));
   //Machine->addStateAtTop(new Cubes(*Machine));
   //Machine->addStateAtTop(new Isometric(*Machine));
-  //Machine->addStateAtTop(new Menu(*Machine));
+  Machine->addStateAtTop(new Menu(*Machine));
   //Machine->addStateAtTop(new Controller(*Machine));
   //Machine->addStateAtTop(new HDRBloom(*Machine));
   //Machine->addStateAtTop(new ABuffer(*Machine));
@@ -178,7 +178,7 @@ void Application::initStates(){
   //Machine->addStateAtTop(new VolumetricTexture(*Machine));
   //Machine->addStateAtTop(new ShapeCulling(*Machine));
   //Machine->addStateAtTop(new AnimationCulling(*Machine));
-  Machine->addStateAtTop(new KinematicCharacter(*Machine));
+  //Machine->addStateAtTop(new KinematicCharacter(*Machine));
 }
 
 bool Application::isRunning(){

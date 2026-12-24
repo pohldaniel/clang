@@ -138,9 +138,14 @@ ShapeCulling::~ShapeCulling() {
 
 	delete m_scene;
 	delete m_octree;
+}
 
-	WgpDebugRenderer::Get().shutDown();
-	WorkQueue::Shutdown();
+void ShapeCulling::OnCleanSate() {
+	if (m_cleanState) {
+		WgpDebugRenderer::Get().shutDown();
+		WorkQueue::Shutdown();
+		m_cleanState = false;
+	}
 }
 
 void ShapeCulling::fixedUpdate() {
@@ -361,6 +366,7 @@ void ShapeCulling::OnKeyDown(const Event::KeyboardEvent& event) {
 
 	if (event.keyCode == GLFW_KEY_ESCAPE) {
 		wgpCleanState();
+		m_cleanState = true;	
 		m_isRunning = false;
 		m_machine.addStateAtBottom(new Menu(m_machine));
 	}

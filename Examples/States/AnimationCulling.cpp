@@ -127,9 +127,15 @@ AnimationCulling::~AnimationCulling() {
 
 	delete m_scene;
 	delete m_octree;
+}
 
-	WgpDebugRenderer::Get().shutDown();
-	WorkQueue::Shutdown();
+void AnimationCulling::OnCleanSate() {
+	if (m_cleanState) {
+		WgpDebugRenderer::Get().shutDown();
+		WorkQueue::Shutdown();
+		AnimatedEntity::DestroySkinBuffer();
+		m_cleanState = false;
+	}
 }
 
 void AnimationCulling::fixedUpdate() {
@@ -318,6 +324,7 @@ void AnimationCulling::OnKeyDown(const Event::KeyboardEvent& event) {
 
 	if (event.keyCode == GLFW_KEY_ESCAPE) {
 		wgpCleanState();
+		m_cleanState = true;
 		m_isRunning = false;
 		m_machine.addStateAtBottom(new Menu(m_machine));
 	}
