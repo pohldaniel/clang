@@ -34,7 +34,6 @@ Isometric::Isometric(StateMachine& machine) : State(machine, States::ISOMETRIC),
 
 	nkInit(static_cast<float>(Application::Width), static_cast<float>(Application::Height));
 	nkInitFont("res/fonts/upheavtt.ttf");
-	Physics::DebugDrawer.init();
 
 	m_camera.perspective(glm::radians(45.0f), static_cast<float>(Application::Width) / static_cast<float>(Application::Height), 0.1f, 100.0f);
 	m_camera.orthographic(0.0f, static_cast<float>(Application::Width), 0.0f, static_cast<float>(Application::Height), -1.0f, 1.0f);
@@ -277,7 +276,7 @@ Isometric::Isometric(StateMachine& machine) : State(machine, States::ISOMETRIC),
 		}
 	});
 
-	btCollisionObject* body = Physics::AddKinematicObject(Physics::BtTransform(glm::vec3(0.0f, 0.4f, 0.0f)), new btCylinderShape(btVector3(0.35f * 0.5f, 0.4f, 0.35f * 0.5f)), Physics::collisiontypes::CHARACTER, Physics::collisiontypes::ENEMY);
+	btCollisionObject* body = bltContext.addKinematicObject(BltContext::BtTransform(glm::vec3(0.0f, 0.4f, 0.0f)), new btCylinderShape(btVector3(0.35f * 0.5f, 0.4f, 0.35f * 0.5f)), BltContext::CollisionTypes::CHARACTER, BltContext::CollisionTypes::ENEMY);
 	m_playerEntity = m_scene->addChild<Player>(body, m_player);
 
 	m_bindGroupBillboard = createBindGroupBillboard();
@@ -347,10 +346,10 @@ void Isometric::fixedUpdate() {
 
 	m_playerEntity->fixedUpdate(m_fdt);
 
-	Application::physics->stepSimulation(FIXED_STEP);
+	bltStepSimulation(m_fdt);
 
 	BulletCollisionCallback callback;
-	Physics::GetDynamicsWorld()->contactTest(m_playerEntity->getCollisionObject(), callback);
+	bltContext.dynamicsWorld->contactTest(m_playerEntity->getCollisionObject(), callback);
 	if (callback.m_hasCollided && callback.m_hitTarget) {
 		m_playerEntity->setActive(false);
 		m_isDeath = true;
@@ -617,7 +616,7 @@ void Isometric::update() {
 
 	if (m_debugCollision) {
     	glm::mat4 viewProjection = m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
-    	float* targetArray = Physics::DebugDrawer.getViewProjection();
+    	float* targetArray = bltContext.debugDrawer.getViewProjection();
     	std::copy(glm::value_ptr(viewProjection), glm::value_ptr(viewProjection) + 16, targetArray);
 	}
 
@@ -718,8 +717,7 @@ void Isometric::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURende
 
 	if (m_debugCollision)
 	{
-		Physics::GetDynamicsWorld()->debugDrawWorld();
-		Physics::DebugDrawer.OnDraw(commandEncoder, renderPassDescriptor);
+		bltDebugDrawWorld(commandEncoder, renderPassDescriptor);
 	}
 
 	{
@@ -811,7 +809,6 @@ void Isometric::OnKeyDown(const Event::KeyboardEvent& event) {
 	if (event.keyCode == GLFW_KEY_ESCAPE) {
 		nkShutDown();
 		wgpCleanState();
-		Physics::DebugDrawer.shutDown();
 		m_isRunning = false;
 		m_machine.addStateAtBottom(new Menu(m_machine));
 	}
@@ -940,7 +937,7 @@ void Isometric::spawnEnemy(const glm::vec3& pos) {
     glm::vec3 spawnPos(x, 120.0f * 0.0044f, z);
     glm::quat rot = glm::quat(glm::vec3(0.0f, getLookAtYRotation(pos, spawnPos), 0.0f));
   
-    btCollisionObject* body = Physics::AddKinematicObject(Physics::BtTransform(spawnPos, rot), new btCapsuleShapeZ(0.08f, 0.4f), Physics::collisiontypes::ENEMY, Physics::collisiontypes::SPHERE | Physics::collisiontypes::CHARACTER);
+    btCollisionObject* body = bltContext.addKinematicObject(BltContext::BtTransform(spawnPos, rot), new btCapsuleShapeZ(0.08f, 0.4f), BltContext::CollisionTypes::ENEMY, BltContext::CollisionTypes::SPHERE | BltContext::CollisionTypes::CHARACTER);
     Enemy* enemy = m_scene->addChild<Enemy>(body, pos);
     enemy->setPosition(spawnPos);
     enemy->setOrientation(rot);   

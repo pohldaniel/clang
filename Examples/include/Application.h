@@ -7,7 +7,6 @@
 
 struct GLFWwindow;
 class StateMachine;
-class Physics;
 
 class Application {
 
@@ -38,7 +37,6 @@ public:
 	static int PrevHeight;
 	static float ScrollDelta;
 	static GLFWwindow* Window;
-    static std::unique_ptr<Physics> physics;
 
 private:
 

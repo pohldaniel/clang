@@ -130,8 +130,8 @@ clang++^
  ../Video/RGBADecoder.cpp^
  ../Video/YUVDecoder.cpp^
  ../Video/VideoDecoder.cpp^
- ../Physics/Physics.cpp^
- ../Physics/DebugDrawer.cpp^
+ ../Physics/BltContext.cpp^
+ ../Physics/BltDebugDrawer.cpp^
  -D_MD -D_DLL -O3 -flto -fuse-ld=lld -std=c++17 -D_CRT_SECURE_NO_WARNINGS^
  -Wno-return-type-c-linkage^
  -DNWASM -DNDEBUG -DFREEIMAGE_LIB -DWEBGPU_DAWN -DAL_LIBTYPE_STATIC^

@@ -1,7 +1,6 @@
 #pragma once
 #include <memory>
 
-#include <Physics/Physics.h>
 #include <engine/Clock.h>
 
 #define WIDTH 1280
@@ -19,5 +18,4 @@
 
 namespace Globals {
 	extern Clock clock;
-	extern std::unique_ptr<Physics> physics;
 }

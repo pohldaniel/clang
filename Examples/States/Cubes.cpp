@@ -8,9 +8,7 @@
 #include <glm/gtc/type_ptr.hpp>
 
 #include <WebGPU/WgpContext.h>
-
-#include <Physics/Physics.h>
-
+#include <Physics/BltContext.h>
 #include <States/Menu.h>
 
 #include "Cubes.h"
@@ -22,8 +20,6 @@ Cubes::Cubes(StateMachine& machine) : State(machine, States::CUBES) {
 	Mouse::instance().attach(Application::Window, false, true);
 	wgpSetSurfaceColorFormat(WGPUTextureFormat::WGPUTextureFormat_BGRA8Unorm);
 	wgpSetSurfaceDepthFormat(WGPUTextureFormat::WGPUTextureFormat_Depth24Plus);
-
-	Physics::DebugDrawer.init();
 
 	m_camera.perspective(glm::radians(45.0f), static_cast<float>(Application::Width) / static_cast<float>(Application::Height), 0.1f, 1000.0f);
 	m_camera.orthographic(0.0f, static_cast<float>(Application::Width), 0.0f, static_cast<float>(Application::Height), -1.0f, 1.0f);
@@ -66,7 +62,7 @@ Cubes::Cubes(StateMachine& machine) : State(machine, States::CUBES) {
 		}
 	});
 
-	btCollisionObject* body = Physics::AddStaticObject(Physics::BtTransform(btVector3(0.0f, -50.0f, 0.0f)), new btBoxShape(btVector3(50.0f, 50.0f, 50.0f)), Physics::collisiontypes::FLOOR, Physics::collisiontypes::CUBE, nullptr);
+	btCollisionObject* body = bltContext.addStaticObject(BltContext::BtTransform(btVector3(0.0f, -50.0f, 0.0f)), new btBoxShape(btVector3(50.0f, 50.0f, 50.0f)), BltContext::CollisionTypes::FLOOR, BltContext::CollisionTypes::CUBE, nullptr);
 	CollisionNode* node = m_scene->addChild<CollisionNode>(body);
 	node->setScale(250.0f * 2.0f, 250.0f * 2.0f, 250.0f * 2.0f);
 	node->setPosition(0.0f, -50.0f, 0.0f);
@@ -77,7 +73,7 @@ Cubes::Cubes(StateMachine& machine) : State(machine, States::CUBES) {
 		for (int i = 0; i < ARRAY_SIZE_X; i++){
 			for (int j = 0; j < ARRAY_SIZE_Z; j++){
 				startTransform.setOrigin(btVector3(btScalar(0.2 * i), btScalar(2 + .2 * k), btScalar(0.2 * j)));
-				btRigidBody* body = Physics::AddRigidBody(1.0f, startTransform, new btBoxShape(btVector3(0.1f, 0.1f, 0.1f)), Physics::collisiontypes::CUBE, Physics::collisiontypes::CUBE | Physics::collisiontypes::FLOOR);
+				body = bltContext.addRigidBody(1.0f, startTransform, new btBoxShape(btVector3(0.1f, 0.1f, 0.1f)), BltContext::CollisionTypes::CUBE, BltContext::CollisionTypes::CUBE | BltContext::CollisionTypes::FLOOR);
 				m_scene->addChild<CollisionNode>(body);
 			}
 		}
@@ -99,7 +95,7 @@ Cubes::~Cubes() {
 }
 
 void Cubes::fixedUpdate() {
-	Application::physics->stepSimulation(FIXED_STEP);
+	bltStepSimulation(m_fdt);
 }
 
 void Cubes::update() {
@@ -174,7 +170,7 @@ void Cubes::update() {
 
 	if (m_debugPhysic) {
     	glm::mat4 viewProjection = m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
-    	float* targetArray = Physics::DebugDrawer.getViewProjection();
+    	float* targetArray = bltContext.debugDrawer.getViewProjection();
     	std::copy(glm::value_ptr(viewProjection), glm::value_ptr(viewProjection) + 16, targetArray);
 	}
 
@@ -214,8 +210,7 @@ void Cubes::OnDraw(const WGPUCommandEncoder& commandEncoder, const WGPURenderPas
 
 	if(m_debugPhysic)
 	{
-		Physics::GetDynamicsWorld()->debugDrawWorld();
-		Physics::DebugDrawer.OnDraw(commandEncoder, renderPassDescriptor);
+		bltDebugDrawWorld(commandEncoder, renderPassDescriptor);
 	}
 
 	if (m_drawUi)
@@ -265,7 +260,6 @@ void Cubes::OnScroll(const Event::MouseWheelEvent& event) {
 void Cubes::OnKeyDown(const Event::KeyboardEvent& event) {
 	if (event.keyCode == GLFW_KEY_ESCAPE) {
 		wgpCleanState();
-		Physics::DebugDrawer.shutDown();
 		m_isRunning = false;
 		m_machine.addStateAtBottom(new Menu(m_machine));
 	}
@@ -316,7 +310,7 @@ void Cubes::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
 	}
 
 	ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-	
+	ImGui::Checkbox("Debug Physics", &m_debugPhysic);
 	ImGui::End();
 
 	ImGui::Render();
@@ -386,9 +380,9 @@ void Cubes::shootCube(unsigned int posX, unsigned int posY) {
 	
 	btTransform transform;
 	transform.setIdentity();
-	transform.setOrigin(Physics::VectorFrom(spawnPos));
-	btRigidBody* body = Physics::AddRigidBody(1.0f, transform, new btBoxShape(btVector3(0.1f, 0.1f, 0.1f)), Physics::collisiontypes::CUBE, Physics::collisiontypes::CUBE | Physics::collisiontypes::FLOOR);
+	transform.setOrigin(BltContext::VectorFrom(spawnPos));
+	btRigidBody* body = bltContext.addRigidBody(1.0f, transform, new btBoxShape(btVector3(0.1f, 0.1f, 0.1f)), BltContext::CollisionTypes::CUBE, BltContext::CollisionTypes::CUBE | BltContext::CollisionTypes::FLOOR);
 
 	auto* cubeNode = m_scene->addChild<CollisionNode>(body);
-	body->setLinearVelocity(Physics::VectorFrom(velocity));
+	body->setLinearVelocity(BltContext::VectorFrom(velocity));
 }

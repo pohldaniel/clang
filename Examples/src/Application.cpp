@@ -5,7 +5,8 @@
 #include <GLFW/glfw3.h>
 
 #include <WebGPU/WgpContext.h>
-#include <Physics/Physics.h>
+#include <Physics/BltContext.h>
+
 #include <States/StateMachine.h>
 #include <States/Wireframe.h>
 #include <States/Specularity.h>
@@ -47,7 +48,6 @@
 
 GLFWwindow* Application::Window = nullptr;
 StateMachine* Application::Machine = nullptr;
-std::unique_ptr<Physics> Application::physics = nullptr;
 int Application::Width;
 int Application::Height;
 int Application::PrevWidth;
@@ -85,11 +85,11 @@ void Application::MessageLoop(void *arg) {
 Application::Application(float& dt, float& fdt) : fdt(fdt), dt(dt), last(0.0), accumulator(0.0) {
   Application::Width = 1280;
   Application::Height = 720;
-  Application::physics = std::make_unique<Physics>();
 
   initWindow();
   initWebGPU();
   initImGUI();
+  bltInit();
   
   glfwSetWindowUserPointer(Window, this);
   glfwSetFramebufferSizeCallback(Window, glfwFramebufferResizeCallback);
@@ -224,10 +224,14 @@ void Application::OnSurfaceChange(){
   initInfo.PipelineMultisampleState.count = wgpContext.msaaSampleCount;
   
   ImGui_ImplWGPU_Init(&initInfo);
+
+  bltShutDownDebugDrawWorld();
+  bltInitDebugDrawWorld();
 }
 
 void Application::Cleanup(){
   delete Machine;
+  bltShutDown();
   wgpShutDown();
   ImGui_ImplWGPU_Shutdown();
   ImGui_ImplGlfw_Shutdown();

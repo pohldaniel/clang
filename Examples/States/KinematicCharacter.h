@@ -6,7 +6,7 @@
 #include <WebGPU/WgpBuffer.h>
 #include <WebGPU/WgpModel.h>
 
-#include <Physics/Physics.h>
+#include <Physics/BltContext.h>
 #include <Shape/Shape.h>
 
 #include <octree/Octree.h>
