@@ -90,7 +90,7 @@ Isometric::Isometric(StateMachine& machine) : State(machine, States::ISOMETRIC),
 	m_rotationBuffer.createBuffer(sizeof(glm::vec4) * 400000u, WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
 	m_offsetBuffer.createBuffer(sizeof(glm::vec4) * 400000u, WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
 
-	m_spriteBuffer.createBuffer(20u * sizeof(SpriteInstance), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
+	m_spriteBuffer.createBuffer(40u * sizeof(SpriteInstance), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
 	m_muzzleBuffer.createBuffer(100u * sizeof(SpriteInstance), WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
 
 	m_directionalLightBuffer.createBuffer(sizeof(DirectionalLight), WGPUBufferUsage_CopyDst | WGPUBufferUsage_Uniform);
@@ -337,6 +337,8 @@ Isometric::~Isometric() {
 	wgpuBindGroupRelease(m_bindGroupComposite);
     wgpuBindGroupRelease(m_bindGroupBlurH);
 	wgpuBindGroupRelease(m_bindGroupBlurV);
+
+	AnimationManager::Get().clear();
 }
 
 void Isometric::fixedUpdate() {
@@ -806,6 +808,10 @@ void Isometric::OnScroll(const Event::MouseWheelEvent& event) {
 }
 
 void Isometric::OnKeyDown(const Event::KeyboardEvent& event) {
+	if (event.keyCode == GLFW_KEY_LEFT_ALT) {	
+	    m_drawUi = !m_drawUi;
+    }
+
 	if (event.keyCode == GLFW_KEY_ESCAPE) {
 		nkShutDown();
 		wgpCleanState();
@@ -862,6 +868,7 @@ void Isometric::renderUi(const WGPURenderPassEncoder& renderPassEncoder) {
 
 	ImGui::Begin("Settings", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 	ImGui::Checkbox("Debug Collision", &m_debugCollision);
+	ImGui::SliderInt("Spreadamount", &m_spreadAmount, 5, 50);
 	ImGui::End();
 
 	ImGui::Render();

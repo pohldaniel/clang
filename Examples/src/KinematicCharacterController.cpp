@@ -1,4 +1,3 @@
-#include <iostream>
 #include "KinematicCharacterController.h"
 
 const float STEP_HEIGHT = 0.65f;
