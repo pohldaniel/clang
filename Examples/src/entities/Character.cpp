@@ -9,8 +9,8 @@
 #include "MovingPlatform.h"
 #include "Lift.h"
 
-Character::Character(const AnimatedModel& ainamtedModel, Lift* lift, Camera& camera) :
-    AnimatedEntity(ainamtedModel),
+Character::Character(const AnimatedModel& animatedModel, Lift* lift, Camera& camera) :
+    AnimatedEntity(animatedModel),
     m_onGround(false),
 	m_okToJump(true),
 	m_inAirTimer(0.0f),
