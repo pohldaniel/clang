@@ -450,9 +450,7 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
     }
 
 	if (m_debugPhysic)
-	{
 		bltDebugDrawerOnDraw(commandEncoder, renderPassDescriptor);
-	}
 
 	if (m_drawUi)
 	{
