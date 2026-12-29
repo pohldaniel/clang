@@ -225,8 +225,8 @@ void Application::OnSurfaceChange(){
   
   ImGui_ImplWGPU_Init(&initInfo);
 
-  bltShutDownDebugDrawWorld();
-  bltInitDebugDrawWorld();
+  bltDebugDrawerShutDown();
+  bltDebugDrawerInit();
 }
 
 void Application::Cleanup(){
