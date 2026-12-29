@@ -60,9 +60,6 @@ private:
 	WGPUBindGroup createComputeBindGroup();
 	WGPUBindGroup createBindGroup();
 	void updateSimulation();
-	float randomFloat(float min, float max);
-	float randomFloat();
-
 	void renderUi(const WGPURenderPassEncoder& renderPassEncoder);
 
 	bool m_initUi = true;

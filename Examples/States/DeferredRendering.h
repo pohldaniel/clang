@@ -47,7 +47,6 @@ private:
 	WGPUBindGroup createComputeBindGroup();
 
 	void renderUi(const WGPURenderPassEncoder& renderPassEncoder);
-	float randomFloat(float min, float max);
 
 	bool m_initUi = true;
 	bool m_drawUi = true;
