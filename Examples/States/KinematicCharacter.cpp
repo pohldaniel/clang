@@ -193,8 +193,6 @@ KinematicCharacter::KinematicCharacter(StateMachine& machine) : State(machine, S
 		.bindBuffer(0u, m_uniformBufferDummy.getBuffer(), sizeof(Uniforms))
 		.bindBuffer(1u, m_storageBuffer.getBuffer(), wgpuBufferGetSize(m_storageBuffer.getBuffer()))
 		.build();
-
-	WgpDebugRenderer::Get().init();
 }
 
 KinematicCharacter::~KinematicCharacter() {
@@ -245,7 +243,6 @@ KinematicCharacter::~KinematicCharacter() {
 void KinematicCharacter::OnCleanSate() {
 	if (m_cleanState) {
 		AnimationManager::Get().clear();
-		WgpDebugRenderer::Get().shutDown();
 		WorkQueue::Shutdown();
 		AnimatedEntity::DestroySkinBuffer();
 		m_cleanState = false;
@@ -445,11 +442,12 @@ void KinematicCharacter::OnDraw(const WGPUCommandEncoder& commandEncoder, const 
 	if (m_overview) 
 		m_frustum.OnRender({ 1.0f, 1.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f, 0.25f });
 
-	glm::mat4 viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
-	const float* src = glm::value_ptr(viewProjection);
-	std::copy(src, src + 16, WgpDebugRenderer::Get().getViewProjection());
-
-	WgpDebugRenderer::Get().OnDraw(commandEncoder, renderPassDescriptor);
+	if (m_debugTree) {
+        glm::mat4 viewProjection = m_overview ? m_camera.getOrthographicMatrix() * m_view : m_camera.getPerspectiveMatrix() * m_camera.getViewMatrix();
+        const float* src = glm::value_ptr(viewProjection);
+        std::copy(src, src + 16, wgpContext.debugRenderer.getViewProjection());
+        wgpDebugRendererOnDraw(commandEncoder, renderPassDescriptor);
+    }
 
 	if (m_debugPhysic)
 	{
