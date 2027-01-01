@@ -40,6 +40,13 @@ public:
 	float getNear() const;
 	float getTanFov() const;
 	float getRotationSpeed() const;
+	
+	float getLeftOrthographic() const;
+	float getRightOrthographic() const;
+	float getBottomOrthographic() const;
+	float getTopOrthographic() const;
+	float getNearOrthographic() const;
+	float getFarOrthographic() const;
 
     const glm::mat4& getViewMatrix() const;
 	const glm::mat4& getInvViewMatrix() const;

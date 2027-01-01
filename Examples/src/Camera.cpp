@@ -386,6 +386,30 @@ float Camera::getRotationSpeed() const {
 	return m_rotationSpeed;
 }
 
+float Camera::getLeftOrthographic() const {
+	return -(1.0f / m_orthMatrix[0][0]) * (1.0f + m_orthMatrix[3][0]);
+}
+
+float Camera::getRightOrthographic() const {
+	return (1.0f / m_orthMatrix[0][0]) * (1.0f - m_orthMatrix[3][0]);
+}
+
+float Camera::getBottomOrthographic() const {
+	return -(1.0f / m_orthMatrix[1][1]) * (1.0f + m_orthMatrix[3][1]);
+}
+
+float Camera::getTopOrthographic() const {
+	return (1.0f / m_orthMatrix[1][1]) * (1.0f - m_orthMatrix[3][1]);
+}
+
+float Camera::getNearOrthographic() const {
+	return (1.0f / m_orthMatrix[2][2]) * (1.0f - m_orthMatrix[3][2]);
+}
+
+float Camera::getFarOrthographic() const {
+	return -(1.0f / m_orthMatrix[2][2]) * (1.0f + m_orthMatrix[3][2]);
+}
+
 const glm::mat4& Camera::getPerspectiveMatrix() const{
 	return m_persMatrix;
 }
