@@ -8,6 +8,7 @@ clang++^
  src/DetourNavMeshQuery.cpp^
  src/DetourNode.cpp^
  -D_CRT_SECURE_NO_WARNINGS^
+ -fms-runtime-lib=dll^
  -D_MD -O3 -std=c++17 -c
 
 llvm-ar^

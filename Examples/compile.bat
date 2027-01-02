@@ -1,8 +1,8 @@
 clang++^
- -I "./" -I "./include/" -I "./include/animation/" -I "./include/scene/" -I "./include/entities/" -I "./include/ui/" -I "./include/thread/" -I "./include/octree/" -I "../" -I "../include/" -I "../include/bullet" -I "../libglfw3/include/" -I "../libimgui/include/" -I "../librtaudio/include/" -I "../SDKs/wgpu-dawn/include/" -I "../SDKs/ffmpeg/include/" -I "../SDKs/RtAudio/include/" -I "../SDKs/OpenAl/include/" -I "../SDKs/Bullet/include/" -I "../SDKs/freetype/include/" -I "../SDKs/SDL3/include/"^
+ -I "./" -I "./include/" -I "./include/animation/" -I "./include/scene/" -I "./include/entities/" -I "./include/ui/" -I "./include/thread/" -I "./include/octree/" -I "../" -I "../include/" -I "../include/bullet" -I "../libglfw3/include/" -I "../libimgui/include/" -I "../librtaudio/include/" -I "../librecast/include/" -I "../libdetour/include/" -I "../libdetourcrowd/include/" -I "../libdetourtilecache/include/" -I "../SDKs/wgpu-dawn/include/" -I "../SDKs/ffmpeg/include/" -I "../SDKs/RtAudio/include/" -I "../SDKs/OpenAl/include/" -I "../SDKs/Bullet/include/" -I "../SDKs/freetype/include/" -I "../SDKs/SDL3/include/"^
  -L "../lib/" -L "../SDKs/wgpu-dawn/lib/x64/" -L "../SDKs/ffmpeg/lib/" -L "../SDKs/OpenAl/lib/x64/" -L "../SDKs/Bullet/lib/x64/" -L "../SDKs/freetype/lib/x64/" -L "../SDKs/SDL3/lib/x64/"^
  -luser32 -lgdi32 -lshell32 -ldxguid -lonecore -lmsvcrt -llibcmt -lstrmiids -lmfuuid -lavrt^
- -llibglfw3 -llibimgui -llibrtaudio -llibassimp -lwgpu -llibfreeimage -llibzlib -llibavutil -llibavcodec -llibswresample -llibavformat -llibswscale -llibopenal -lliblinearmath -llibbulletcollision -llibbulletdynamics -llibfreetype -lSDL3^
+ -llibglfw3 -llibimgui -llibrtaudio -llibassimp -lwgpu -llibfreeimage -llibzlib -llibavutil -llibavcodec -llibswresample -llibavformat -llibswscale -llibopenal -lliblinearmath -llibbulletcollision -llibbulletdynamics -llibfreetype -llibrecast -llibdetour -llibdetourcrowd -llibdetourtilecache -lSDL3^
  src/scene/Node.cpp^
  src/scene/BaseNode.cpp^
  src/scene/SceneNode.cpp^
@@ -62,6 +62,7 @@ clang++^
  src/entities/AnimatedEntity.cpp^
  src/entities/Character.cpp^
  src/entities/CharacterSkinned.cpp^
+ src/entities/AnimatedCrowdEntity.cpp^
  src/main.cpp^
  States/StateMachine.cpp^
  States/Wireframe.cpp^
@@ -96,6 +97,7 @@ clang++^
  States/ShapeCulling.cpp^
  States/AnimationCulling.cpp^
  States/KinematicCharacter.cpp^
+ States/Navigation.cpp^
  ../Shape/Capsule.cpp^
  ../Shape/Cube.cpp^
  ../Shape/Cylinder.cpp^
@@ -135,6 +137,14 @@ clang++^
  ../Physics/BltContext.cpp^
  ../Physics/BltDebugDrawer.cpp^
  ../Physics/BltMousePicker.cpp^
+ ../Navigation/Navigable.cpp^
+ ../Navigation/NavPolygon.cpp^
+ ../Navigation/OffMeshConnection.cpp^
+ ../Navigation/NavArea.cpp^
+ ../Navigation/NavBuildData.cpp^
+ ../Navigation/NavigationMesh.cpp^
+ ../Navigation/CrowdManager.cpp^
+ ../Navigation/CrowdAgent.cpp^
  -D_MD -D_DLL -O3 -flto -fuse-ld=lld -std=c++17 -D_CRT_SECURE_NO_WARNINGS^
  -Wno-return-type-c-linkage^
  -DNWASM -DNDEBUG -DFREEIMAGE_LIB -DWEBGPU_DAWN -DAL_LIBTYPE_STATIC^

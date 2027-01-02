@@ -40,6 +40,7 @@
 #include <States/ShapeCulling.h>
 #include <States/AnimationCulling.h>
 #include <States/KinematicCharacter.h>
+#include <States/Navigation.h>
 
 #include "Mouse.h"
 #include "Keyboard.h"
@@ -168,7 +169,7 @@ void Application::initStates(){
   //Machine->addStateAtTop(new VideoDecode(*Machine));
   //Machine->addStateAtTop(new Cubes(*Machine));
   //Machine->addStateAtTop(new Isometric(*Machine));
-  Machine->addStateAtTop(new Menu(*Machine));
+  //Machine->addStateAtTop(new Menu(*Machine));
   //Machine->addStateAtTop(new Controller(*Machine));
   //Machine->addStateAtTop(new HDRBloom(*Machine));
   //Machine->addStateAtTop(new ABuffer(*Machine));
@@ -179,6 +180,7 @@ void Application::initStates(){
   //Machine->addStateAtTop(new ShapeCulling(*Machine));
   //Machine->addStateAtTop(new AnimationCulling(*Machine));
   //Machine->addStateAtTop(new KinematicCharacter(*Machine));
+  Machine->addStateAtTop(new Navigation(*Machine));
 }
 
 bool Application::isRunning(){
